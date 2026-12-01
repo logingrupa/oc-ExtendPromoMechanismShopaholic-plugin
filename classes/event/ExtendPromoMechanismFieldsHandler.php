@@ -11,6 +11,7 @@ use Lovata\OrdersShopaholic\Controllers\PromoMechanisms;
 use Lovata\OrdersShopaholic\Models\PromoMechanism;
 use Lovata\Toolbox\Classes\Event\AbstractBackendFieldHandler;
 use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\BundlePrice\BundlePriceDiscountPosition;
+use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\CheapestUnitMinPrice\CheapestUnitMinPriceDiscountPosition;
 use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\SpecificPriceByQuantity\SpecificPriceByQuantityDiscountPosition;
 use Log;
 
@@ -26,7 +27,6 @@ class ExtendPromoMechanismFieldsHandler extends AbstractBackendFieldHandler
      */
     protected function extendFields($obWidget): void
     {
-        //Log::info('ExtendPromoMechanismFieldsHandler::extendFields - Starting field extension');
         
         // Get the configuration for the quantity_limit field
         $arConfigQuantityLimit = optional($obWidget->getField('property[quantity_limit]'))->config;
@@ -36,17 +36,31 @@ class ExtendPromoMechanismFieldsHandler extends AbstractBackendFieldHandler
             $sCondition = trim((string) Arr::get($arConfigQuantityLimit, 'trigger.condition'));
             $sConditionExtended = $sCondition
                 . ' || value[' . SpecificPriceByQuantityDiscountPosition::class . ']'
-                . ' || value[' . BundlePriceDiscountPosition::class . ']';
+                . ' || value[' . BundlePriceDiscountPosition::class . ']'
+                . ' || value[' . CheapestUnitMinPriceDiscountPosition::class . ']';
             Arr::set($arConfigQuantityLimit, 'trigger.condition', $sConditionExtended);
 
-            Arr::set($arConfigQuantityLimit, 'label', 'Quantity (minimum total quantity, or units in one bundle)');
-            Arr::set($arConfigQuantityLimit, 'comment', 'Set exact price: the target price applies only when the cart holds at least this many qualifying items in total, for example "20". Bundle price: the number of units in one bundle, for example "2" for "2 pcs for 35 EUR".');
-            
-            //Log::info('ExtendPromoMechanismFieldsHandler::extendFields - Extended quantity_limit trigger condition: ' . $sConditionExtended);
-            
+            Arr::set($arConfigQuantityLimit, 'label', 'Quantity (minimum total, units in one bundle, or discounted units per group)');
+            Arr::set($arConfigQuantityLimit, 'comment', 'Set exact price: the target price applies only when the cart holds at least this many qualifying items in total, for example "20". Bundle price: the number of units in one bundle, for example "2" for "2 pcs for 35 EUR". Cheapest unit at minimum price: how many of the cheapest units in EVERY group are discounted, for example "1" for 2+1 - it must be smaller than the group size below.');
+
             // Update the field with modified configuration
             $obWidget->addFields([
                 'property[quantity_limit]' => $arConfigQuantityLimit,
+            ]);
+        }
+
+        $arConfigQuantityLimitFrom = optional($obWidget->getField('property[quantity_limit_from]'))->config;
+        if (!empty($arConfigQuantityLimitFrom)) {
+            $sConditionFrom = trim((string) Arr::get($arConfigQuantityLimitFrom, 'trigger.condition'));
+            Arr::set(
+                $arConfigQuantityLimitFrom,
+                'trigger.condition',
+                $sConditionFrom.' || value['.CheapestUnitMinPriceDiscountPosition::class.']'
+            );
+            Arr::set($arConfigQuantityLimitFrom, 'comment', 'Cheapest unit at minimum price: the group size, for example "3" for 2+1 - for every 3 qualifying units in the cart the cheapest one drops to the minimum price.');
+
+            $obWidget->addFields([
+                'property[quantity_limit_from]' => $arConfigQuantityLimitFrom,
             ]);
         }
 
@@ -74,9 +88,19 @@ class ExtendPromoMechanismFieldsHandler extends AbstractBackendFieldHandler
                     'condition' => 'value[' . BundlePriceDiscountPosition::class . ']',
                 ],
             ],
+            'property[cheapest_unit_min_price_info]' => [
+                'label' => 'Important Note',
+                'type' => 'partial',
+                'path' => '$/logingrupa/extendpromomechanism/partials/_cheapest_unit_min_price_info.htm',
+                'span' => 'full',
+                'trigger' => [
+                    'action' => 'show',
+                    'field' => 'type',
+                    'condition' => 'value[' . CheapestUnitMinPriceDiscountPosition::class . ']',
+                ],
+            ],
         ]);
         
-        //Log::info('ExtendPromoMechanismFieldsHandler::extendFields - Added target_price_info field');
         
         // Modify the discount_value field
         $discountValueField = $obWidget->getField('discount_value');
@@ -96,7 +120,6 @@ class ExtendPromoMechanismFieldsHandler extends AbstractBackendFieldHandler
             
             Arr::set($discountValueConfig, 'commentAttributes', $commentAttributes);
             
-            //Log::info('ExtendPromoMechanismFieldsHandler::extendFields - Modified discount_value field comment');
             
             // Apply changes to the field
             $obWidget->addFields([

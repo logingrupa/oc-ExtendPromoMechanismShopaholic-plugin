@@ -1,0 +1,33 @@
+<div class="callout callout-warning">
+    <div class="header">
+        <i class="icon-info-circle"></i>
+        <h3>Cheapest unit at minimum price (2+1)</h3>
+    </div>
+    <div class="content">
+        <p>
+            For every full group of <strong>Group size</strong> qualifying units in the cart, the
+            <strong>Quantity</strong> cheapest of them drop to the smallest price the currency can
+            express &mdash; <strong>0.01</strong> on euro shops, <strong>1</strong> on whole-number
+            currencies such as NOK. For 2+1 set group size <strong>3</strong> and quantity
+            <strong>1</strong>.
+        </p>
+        <p>
+            Units pool across the whole campaign scope, so three different shades of one product count
+            as three units. Units left over outside the last full group stay at full price.
+        </p>
+        <p>
+            <strong>Target price and discount type are ignored by this mechanism.</strong> The form
+            requires a number in Target price, but this type never reads it &mdash; the discounted unit
+            always lands on the currency minimum. A price of exactly 0.00 is never produced, because 1C
+            rejects zero-price lines.
+        </p>
+        <p>
+            <strong>Run this campaign exclusively.</strong> Switch <em>Final discount</em> on and give it
+            a higher priority than any other campaign on the same products, otherwise a volume or
+            percentage campaign will also apply to the units this promo left at full price. Do not run
+            it alongside any mechanism of the <em>&hellip;position with min price&hellip;</em> family
+            (campaign, coupon or auto-add), because that pass picks the cheapest line in the whole cart
+            and can push the discounted unit below the minimum.
+        </p>
+    </div>
+</div>

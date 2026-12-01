@@ -16,11 +16,15 @@ Requires Lovata.OrdersShopaholic + Lovata.Shopaholic. Readme.md has usage notes.
                            PromoMechanismStore::EVENT_ADD_PROMO_MECHANISM_CLASS),
                            ExtendPromoMechanismFieldsHandler (backend form fields)
 - classes/promomechanism/  QuantityChecker (quantity threshold logic),
+                           PositionPricingTrait (shared getUnitBasePrice() cart/order split),
                            specificpricebyquantity/SpecificPriceByQuantityDiscountPosition
                            (every unit at the target price once the total reaches the limit),
                            bundleprice/BundlePriceDiscountPosition (every full bundle of
                            quantity_limit units costs discount_value in total) +
-                           BundleUnitPriceAllocator (pools units by position id, cent split)
+                           BundleUnitPriceAllocator (pools units by position id, cent split),
+                           cheapestunitminprice/CheapestUnitMinPriceDiscountPosition (2+1: for every
+                           full group of quantity_limit_from units the cheapest quantity_limit drop to
+                           the currency minimum) + CheapestUnitAllocator (grouped allocation map)
 - tests/unit/              Pest: `php vendor/bin/pest -c plugins/logingrupa/extendpromomechanism/phpunit.xml`
                            from the nc root
 - partials/                backend form partials
@@ -52,3 +56,13 @@ Root CLAUDE.md governs: Hungarian notation, Store -> Collection -> Item read pat
   rename or remove a class (a missing class stops the order processor for that order).
 - Plugin.php subscribes handlers as INSTANCES (`Event::subscribe(new Handler())`), not
   class names - keep that style here or migrate both handlers together.
+- **Never read `property` off a `CartPositionItem` inside a mechanism.** It is not a cached attribute,
+  so `__get` falls through to the price-data accessor, which rebuilds the cart and re-enters the
+  mechanism until memory runs out (4 GB fatal, empty 500, nothing in system.log - only
+  `C:/laragon/tmp/php_errors.log`). Cost an hour on 1.0.3. `item_id` and `quantity` are safe.
+- A mechanism that must be exclusive has to CLAIM every qualifying line: `final_discount` only stops
+  lower-priority mechanisms on lines where `isApplied()` is true, so a line this mechanism left at full
+  price would otherwise still take a volume or percentage discount. Reset `bApplied` at method entry
+  before every early return - the instance is reused across the whole position loop.
+- Invalid configuration must make a mechanism INERT, never throw: these run on every cart read and
+  write, so a throw is a shop-wide 500 (see the 2026-12-01 outage, root 1.5.311).

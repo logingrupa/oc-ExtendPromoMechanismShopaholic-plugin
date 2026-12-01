@@ -14,6 +14,7 @@ use Lovata\OrdersShopaholic\Classes\PromoMechanism\ItemPriceContainer;
 use Lovata\Shopaholic\Classes\Helper\CurrencyHelper;
 use Lovata\Toolbox\Classes\Helper\PriceHelper;
 use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\BundleUnitPriceAllocator;
+use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\PositionPricingTrait;
 
 /**
  * Class BundlePriceDiscountPosition
@@ -22,6 +23,8 @@ use Logingrupa\ExtendPromoMechanism\Classes\PromoMechanism\BundleUnitPriceAlloca
  */
 class BundlePriceDiscountPosition extends AbstractPromoMechanism implements InterfacePromoMechanism
 {
+    use PositionPricingTrait;
+
     const LANG_NAME = 'logingrupa.extendpromomechanism::lang.promo_mechanism_type.bundle_price_discount_position';
 
     /** @var bool */
@@ -132,20 +135,6 @@ class BundlePriceDiscountPosition extends AbstractPromoMechanism implements Inte
         usort($arQualifyingPositionList, fn($arPrev, $arNext) => [$arNext['price'], $arPrev['id']] <=> [$arPrev['price'], $arNext['id']]);
 
         return array_column($arQualifyingPositionList, 'quantity', 'id');
-    }
-
-    /**
-     * Get the unit price a position starts from, read the same way the cart and order processors build their price container
-     * @param \Lovata\OrdersShopaholic\Classes\Item\CartPositionItem|\Lovata\OrdersShopaholic\Models\OrderPosition $obPosition
-     * @return float
-     */
-    protected function getUnitBasePrice($obPosition): float
-    {
-        if ($obPosition instanceof CartPositionItem) {
-            return (float) $obPosition->item->price_value;
-        }
-
-        return (float) $obPosition->price_value;
     }
 
     /**
